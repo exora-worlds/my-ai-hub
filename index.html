@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0b1120">
+<title>My AI Hub</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#0b1120;color:#f8fafc;font-family:'Myanmar Text','Padauk',sans-serif;display:flex;flex-direction:column;height:100dvh;overflow:hidden}
+header{display:flex;justify-content:space-between;align-items:center;padding:12px;background:#111827;border-bottom:1px solid #334155;font-weight:700}
+.badge{font-size:11px;padding:2px 8px;border-radius:99px;background:#ef4444}
+.ok{background:#10b981}
+main{flex:1;overflow-y:auto;padding:12px;padding-bottom:78px;display:flex;flex-direction:column;gap:10px}
+.page{display:none;flex-direction:column;gap:10px}
+.page.on{display:flex}
+#msgs{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:8px}
+.msg{max-width:88%;padding:10px 12px;border-radius:14px;font-size:15px;line-height:1.5;white-space:pre-wrap}
+.u{align-self:flex-end;background:#6366f1}.a{align-self:flex-start;background:#1e293b;border:1px solid #334155}
+.msg img{max-width:100%;border-radius:8px;margin-bottom:4px}
+.box{background:#111827;border:1px solid #334155;border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px}
+textarea,input,select{width:100%;background:#1e293b;border:1px solid #334155;color:#fff;border-radius:10px;padding:10px;font-size:15px;font-family:inherit}
+textarea{resize:none}
+.row{display:flex;gap:8px}.row>*{flex:1}
+button{background:#6366f1;color:#fff;border:0;border-radius:10px;padding:11px;font-weight:600;font-size:14px;font-family:inherit}
+button.sec{background:#1e293b;border:1px solid #334155}
+button.red{background:#ef4444}
+.ico{width:42px;height:42px;padding:0;font-size:18px;flex-shrink:0}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tool{background:#111827;border:1px solid #334155;border-radius:12px;padding:12px;font-size:14px}
+.tool b{display:block;font-size:15px;margin-bottom:3px}
+.out{background:#0f172a;border:1px solid #334155;border-radius:10px;padding:10px;min-height:70px;max-height:240px;overflow:auto;white-space:pre-wrap;font-size:14px}
+nav{position:fixed;bottom:0;left:0;right:0;background:#111827;border-top:1px solid #334155;display:flex;justify-content:space-around;padding:6px 2px 22px;z-index:9}
+nav button{background:none;color:#94a3b8;font-size:11px;display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 8px}
+nav button.on{color:#a5b4fc}
+label{font-size:12px;color:#94a3b8}
+#prev{display:none;align-items:center;gap:8px;font-size:12px}
+#prev img{height:40px;width:40px;object-fit:cover;border-radius:6px}
+</style>
+</head>
+<body>
+<header><span>🏠 My AI Hub <span id="st" class="badge">No Key</span></span><span style="font-size:11px;color:#94a3b8" id="use">0</span></header>
+<main>
+<section id="p-chat" class="page on">
+  <div id="msgs"><div class="msg a">မင်္ဂလာပါ။ ကိုယ်ပိုင် AI Hub မှ ကြိုဆိုပါတယ်။ ⚙️ ဆက်တင်မှာ API Key အရင်ထည့်ပါ။</div></div>
+  <div class="box">
+    <div id="prev"><img id="pimg"><span id="pname"></span><button class="ico sec" onclick="clrImg()">✕</button></div>
+    <div class="row" style="align-items:flex-end">
+      <button class="ico sec" onclick="imgIn.click()">🖼️</button>
+      <input type="file" id="imgIn" accept="image/*" hidden onchange="pickImg(event)">
+      <textarea id="q" rows="1" placeholder="မေးခွန်းရေးပါ..."></textarea>
+      <button class="ico sec" onclick="stt()">🎤</button>
+      <button class="ico" onclick="send()">➤</button>
+    </div>
+  </div>
+</section>
+<section id="p-tools" class="page">
+  <div class="box"><b>🧰 မြန်မာလုပ်ငန်းသုံး AI Tools ၁၀ မျိုး</b><div class="grid" id="tgrid"></div></div>
+  <div class="box" id="trun" style="display:none">
+    <b id="ttitle"></b>
+    <textarea id="tin" rows="3" placeholder="အချက်အလက်ထည့်ပါ..."></textarea>
+    <button onclick="runTool()">AI ဖြင့်ဖန်တီးပါ</button>
+    <div class="out" id="tout">ရလဒ်...</div>
+    <button class="sec" onclick="toChat(tout.innerText)">Chat ထဲသို့ပို့ရန်</button>
+  </div>
+</section>
+<section id="p-media" class="page">
+  <div class="box">
+    <b>🔗 လင့်ခ် အကျဉ်းချုပ် / Caption</b>
+    <input type="url" id="url" placeholder="https://...">
+    <div class="row"><button onclick="linkAI(0)">အကျဉ်းချုပ်</button><button class="sec" onclick="linkAI(1)">FB Caption</button></div>
+    <div class="out" id="lout">ရလဒ်...</div>
+  </div>
+  <div class="box">
+    <b>🖼️ ပုံကို AI ဖြင့်စစ်ဆေးခြင်း</b>
+    <input type="file" id="mimg" accept="image/*" onchange="pickMImg(event)">
+    <img id="mpv" style="display:none;max-width:100%;max-height:180px;border-radius:10px">
+    <textarea id="mprompt" rows="2" placeholder="ဒီပုံအတွက် ဘာလုပ်ချင်လဲ?"></textarea>
+    <button onclick="imgAI()">စစ်ဆေးပါ</button>
+    <div class="out" id="mout">ရလဒ်...</div>
+  </div>
+</section>
+<section id="p-voice" class="page">
+  <div class="box">
+    <b>🎤 အသံမှ စာသားသို့</b>
+    <select id="vlang"><option value="my-MM">မြန်မာ</option><option value="en-US">English</option></select>
+    <button id="vbtn" onclick="vStart()">🎙️ စတင်ပြောဆိုရန်</button>
+    <div class="out" id="vout">...</div>
+    <button class="sec" onclick="toChat(vout.innerText)">Chat ထဲသို့ပို့ရန်</button>
+  </div>
+  <div class="box">
+    <b>🔊 စာသားမှ အသံသို့</b>
+    <textarea id="tts" rows="3" placeholder="ဖတ်ပြစေလိုသောစာသား..."></textarea>
+    <button onclick="say(tts.value)">🔊 ဖတ်ပြရန်</button>
+  </div>
+</section>
+<section id="p-set" class="page">
+  <div class="box">
+    <b>⚙️ API ဆက်တင်</b>
+    <div class="row" style="flex-wrap:wrap">
+      <button class="sec" onclick="preset('openrouter')">OpenRouter</button>
+      <button class="sec" onclick="preset('deepseek')">DeepSeek</button>
+      <button class="sec" onclick="preset('gemini')">Gemini</button>
+      <button class="sec" onclick="preset('openai')">OpenAI</button>
+    </div>
+    <label>Base URL</label><input id="base">
+    <label>API Key</label><input id="key" type="password">
+    <label>Model</label><input id="model">
+    <label>System Prompt</label><textarea id="sys" rows="2"></textarea>
+    <button onclick="saveCfg()">သိမ်းဆည်းပါ</button>
+  </div>
+  <div class="box">
+    <b>💾 အခြား</b>
+    <div class="row"><button class="sec" onclick="backup()">Backup</button><button class="red" onclick="if(confirm('ရှင်းမလား?')){S.hist=[];save();render();}">Chat ရှင်းရန်</button></div>
+  </div>
+</section>
+</main>
+<nav>
+  <button class="on" onclick="go('chat',this)">💬<span>စကားပြော</span></button>
+  <button onclick="go('tools',this)">🧰<span>ကိရိယာ</span></button>
+  <button onclick="go('media',this)">🔗<span>လင့်ခ်/ပုံ</span></button>
+  <button onclick="go('voice',this)">🎤<span>အသံ</span></button>
+  <button onclick="go('set',this)">⚙️<span>ဆက်တင်</span></button>
+</nav>
+<script>
+const K='aihub_v2';
+const P={
+ openrouter:['https://openrouter.ai/api/v1','deepseek/deepseek-chat-v3-0324:free'],
+ deepseek:['https://api.deepseek.com/v1','deepseek-chat'],
+ gemini:['https://generativelanguage.googleapis.com/v1beta/openai','gemini-2.0-flash'],
+ openai:['https://api.openai.com/v1','gpt-4o-mini']
+};
+let S={base:P.openrouter[0],key:'',model:P.openrouter[1],sys:'သင်သည် မြန်မာဘာသာကို ကျွမ်းကျင်သော AI လက်ထောက်ဖြစ်သည်။ မြန်မာဘာသာဖြင့် ရှင်းလင်းစွာဖြေပါ။',use:0,hist:[],img:null,mimg:null};
+const T=[
+ ['📘 FB Caption','ဖေ့စ်ဘုတ်ပို့စ်ရေး','အောက်ပါအကြောင်းအရာအတွက် Emoji ပါသော ဆွဲဆောင်မှုရှိ FB Caption ရေးပါ:'],
+ ['🎵 TikTok Script','တစ်တော့ခ်ဇာတ်ညွှန်း','အောက်ပါအကြောင်းအရာအတွက် စက္ကန့်၃၀ TikTok Script (Hook+Body+CTA) ရေးပါ:'],
+ ['🛍️ Product Desc','ကုန်ပစ္စည်းဖော်ပြချက်','အောက်ပါကုန်ပစ္စည်းအတွက် ဆွဲဆောင်မှုရှိ Product Description ရေးပါ:'],
+ ['📈 Marketing','စျေးကွက်ဗျူဟာ','အောက်ပါလုပ်ငန်းအတွက် ရက်၄ပတ် Marketing Plan ရေးပါ:'],
+ ['🏷️ Business Name','ဆိုင်နာမည်','အောက်ပါလုပ်ငန်းအတွက် မြန်မာ/အင်္ဂလိပ် နာမည်၁၀ခုနှင့် အဓိပ္ပာယ်ပေးပါ:'],
+ ['📣 Ad Copy','ကြော်ငြာစာ','အောက်ပါပစ္စည်းအတွက် Ad Copy ၃ မျိုးရေးပါ:'],
+ ['#️⃣ Hashtag','ဟက်ရှ်တက်','အောက်ပါအကြောင်းအရာအတွက် Hashtag ၂၀ ပေးပါ:'],
+ ['🌐 Translator','မြန်မာ⇄English','အောက်ပါစာသားကို သဘာဝကျကျ မြန်မာ-အင်္ဂလိပ် နှစ်မျိုးပြန်ပါ:'],
+ ['💬 Customer Reply','ဖောက်သည်ပြန်စာ','အောက်ပါမေးခွန်းအတွက် ယဉ်ကျေးသော ပြန်စာရေးပါ:'],
+ ['💡 Content Ideas','အိုင်ဒီယာ','အောက်ပါခေါင်းစဉ်အတွက် Content Idea ၁၀ခုပေးပါ:']
+];
+function load(){try{Object.assign(S,JSON.parse(localStorage.getItem(K)||'{}'))}catch(e){};base.value=S.base;key.value=S.key;model.value=S.model;sys.value=S.sys;use.innerText=S.use;sync();render()}
+function save(){localStorage.setItem(K,JSON.stringify({...S,img:null,mimg:null}))}
+function sync(){st.innerText=S.key?'OK':'No Key';st.className='badge '+(S.key?'ok':'')}
+function preset(n){base.value=P[n][0];model.value=P[n][1]}
+function saveCfg(){S.base=base.value.trim();S.key=key.value.trim();S.model=model.value.trim();S.sys=sys.value.trim();save();sync();alert('သိမ်းပြီးပါပြီ ✅')}
+function go(n,b){document.querySelectorAll('.page').forEach(x=>x.classList.remove('on'));document.getElementById('p-'+n).classList.add('on');document.querySelectorAll('nav button').forEach(x=>x.classList.remove('on'));b.classList.add('on')}
+async function ai(m){if(!S.key)throw Error('API Key မထည့်ရသေးပါ (⚙️ ဆက်တင်)');let r=await fetch(S.base.replace(/\/$/,'')+'/chat/completions',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+S.key},body:JSON.stringify({model:S.model,messages:m})});if(!r.ok)throw Error('Error '+r.status+': '+(await r.text()).slice(0,150));let d=await r.json();S.use++;use.innerText=S.use;save();return d.choices?.[0]?.message?.content||''}
+function bubble(role,txt,im){let d=document.createElement('div');d.className='msg '+(role=='user'?'u':'a');if(im){let i=document.createElement('img');i.src=im;d.appendChild(i)}let s=document.createElement('div');s.innerText=txt;d.appendChild(s);msgs.appendChild(d);msgs.scrollTop=msgs.scrollHeight;return d}
+function render(){msgs.innerHTML='';if(!S.hist.length){bubble('assistant','မင်္ဂလာပါ။ ကိုယ်ပိုင် AI Hub မှ ကြိုဆိုပါတယ်။');return}S.hist.forEach(m=>bubble(m.role,m.c,m.img))}
+function comp(f,cb){let r=new FileReader;r.onload=e=>{let i=new Image;i.onload=()=>{let c=document.createElement('canvas'),s=Math.min(1,1024/i.width);c.width=i.width*s;c.height=i.height*s;c.getContext('2d').drawImage(i,0,0,c.width,c.height);cb(c.toDataURL('image/jpeg',.8))};i.src=e.target.result};r.readAsDataURL(f)}
+function pickImg(e){let f=e.target.files[0];if(!f)return;comp(f,u=>{S.img=u;pimg.src=u;pname.innerText=f.name;prev.style.display='flex'})}
+function clrImg(){S.img=null;prev.style.display='none';imgIn.value=''}
+function pickMImg(e){let f=e.target.files[0];if(!f)return;comp(f,u=>{S.mimg=u;mpv.src=u;mpv.style.display='block'})}
+async function send(){let t=q.value.trim();if(!t&&!S.img)return;q.value='';let im=S.img;bubble('user',t||'ဒီပုံစစ်ပါ',im);S.hist.push({role:'user',c:t||'ဒီပုံစစ်ပါ',img:im});clrImg();let ld=bubble('assistant','စဉ်းစားနေသည်...');try{let arr=[{role:'system',content:S.sys}];S.hist.slice(-10).forEach(m=>arr.push(m.img?{role:'user',content:[{type:'text',text:m.c},{type:'image_url',image_url:{url:m.img}}]}:{role:m.role,content:m.c}));let rep=await ai(arr);ld.remove();bubble('assistant',rep);S.hist.push({role:'assistant',c:rep});save()}catch(e){ld.remove();bubble('assistant','⚠️ '+e.message)}}
+function toChat(t){q.value=t;go('chat',document.querySelector('nav button'));q.focus()}
+function renderTools(){tgrid.innerHTML='';T.forEach((x,i)=>{let d=document.createElement('div');d.className='tool';d.innerHTML='<b>'+x[0]+'</b>'+x[1];d.onclick=()=>{trun.style.display='flex';ttitle.innerText=x[0];tin.value='';tout.innerText='ရလဒ်...';trun._i=i;trun.scrollIntoView({behavior:'smooth'})};tgrid.appendChild(d)})}
+async function runTool(){let i=trun._i,v=tin.value.trim();if(!v)return alert('အချက်အလက်ထည့်ပါ');tout.innerText='ဖန်တီးနေသည်...';try{tout.innerText=await ai([{role:'system',content:S.sys},{role:'user',content:T[i][2]+'\n\n'+v}])}catch(e){tout.innerText='⚠️ '+e.message}}
+async function linkAI(m){let u=url.value.trim();if(!u)return alert('လင့်ခ်ထည့်ပါ');lout.innerText='ဖတ်ယူနေသည်...';try{let r=await fetch('https://r.jina.ai/'+u),t=(await r.text()).slice(0,5000);lout.innerText='ခွဲခြမ်းစိတ်ဖြာနေသည်...';let ins=m?'အောက်ပါအကြောင်းအရာကို အခြေခံပြီး FB Caption နှင့် Hashtag ရေးပါ:':'အောက်ပါဝဘ်အကြောင်းအရာကို မြန်မာဘာသာဖြင့် အကျဉ်းချုပ်ပါ:';lout.innerText=await ai([{role:'system',content:S.sys},{role:'user',content:ins+'\n\n'+t}])}catch(e){lout.innerText='⚠️ '+e.message}}
+async function imgAI(){if(!S.mimg)return alert('ပုံရွေးပါ');mout.innerText='စစ်ဆေးနေသည်...';let p=mprompt.value.trim()||'ဒီပုံကို အသေးစိတ်ဖော်ပြပြီး အကြံပြုချက်ပေးပါ။';try{mout.innerText=await ai([{role:'system',content:S.sys},{role:'user',content:[{type:'text',text:p},{type:'image_url',image_url:{url:S.mimg}}]}])}catch(e){mout.innerText='⚠️ '+e.message}}
+let rec=null,ing=false;
+function stt(){vStart()}
+function vStart(){let SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR)return alert('ဤဘရောက်ဇာတွင် အသံမပံ့ပိုးပါ');if(ing&&rec){rec.stop();return}rec=new SR;rec.lang=vlang.value;rec.interimResults=true;ing=true;vbtn.innerText='⏹️ ရပ်ရန်';vout.innerText='နားထောင်နေသည်...';rec.onresult=e=>{let t='';for(let i=0;i<e.results.length;i++)t+=e.results[i][0].transcript;vout.innerText=t;q.value=t};rec.onend=()=>{ing=false;vbtn.innerText='🎙️ စတင်ပြောဆိုရန်'};rec.onerror=e=>vout.innerText='အမှား: '+e.error;rec.start()}
+function say(t){if(!t.trim())return alert('စာသားထည့်ပါ');speechSynthesis.cancel();let u=new SpeechSynthesisUtterance(t);u.lang=/[\u1000-\u109F]/.test(t)?'my-MM':'en-US';speechSynthesis.speak(u)}
+function backup(){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,2)],{type:'application/json'}));a.download='ai-hub-backup.json';a.click()}
+q.addEventListener('input',function(){this.style.height='auto';this.style.height=Math.min(this.scrollHeight,110)+'px'});
+load();renderTools();
+</script>
+</body>
+</html>
